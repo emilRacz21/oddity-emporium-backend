@@ -1,119 +1,210 @@
-/**
- * This is the main Node.js server script for your project
- * Check out the two endpoints this back-end API provides in fastify.get and fastify.post below
- */
-
+const express = require("express");
+const cors = require("cors");
+const mongoose = require("mongoose");
+const multer = require("multer");
 const path = require("path");
+const app = express();
+const PORT = process.env.PORT || 3000;
 
-// Require the fastify framework and instantiate it
-const fastify = require("fastify")({
-  // Set this to true for detailed logging:
-  logger: false,
-});
 
-// ADD FAVORITES ARRAY VARIABLE FROM TODO HERE
+const userImages=[
+  "1.png?v=1731692455854",
+  "2.png?v=1731692460223",
+  "3.png?v=1731692462337",
+  "4.png?v=1731692464505",
+  "5.png?v=1731692469455",
+  "6.png?v=1731692471864",
+  "7.png?v=1731692473650",
+  "8.png?v=1731692475575",
+  "9.png?v=1731692477545",
+  "10.png?v=1731692479514",
+  "11.png?v=1731692481432",
+  "12.png?v=1731751841826",
+  "13.png?v=1731751846052",
+  "14.png?v=1731751849204",
+  "15.png?v=1731751852036",
+  "16.png?v=1731751860580",
+  "17.png?v=1731751863666",
+  "18.png?v=1731751867241",
+  "19.png?v=1731751870888",
+  "20.png?v=1731751873846",
+  "21.png?v=1731751878501",
+  "22.png?v=1731751882073"
+]
 
-// Setup our static files
-fastify.register(require("@fastify/static"), {
-  root: path.join(__dirname, "public"),
-  prefix: "/", // optional: default '/'
-});
+// Middleware JSON
+app.use(express.json());
+app.use(cors({
+  origin: '*', 
+}));
+// Konfiguracja połączenia z MongoDB
+mongoose.set("strictQuery", false);
+const mongoUri =
+  "mongodb+srv://emilraczkiewicz:EreHJqdKTbr0OM3X@books-library.7ez5y.mongodb.net/books-library?retryWrites=true&w=majority";
 
-// Formbody lets us parse incoming forms
-fastify.register(require("@fastify/formbody"));
+mongoose
+  .connect(mongoUri, { useNewUrlParser: true, useUnifiedTopology: true })
+  .then(() => console.log("Connected to MongoDB"))
+  .catch((error) => console.error("Could not connect to MongoDB:", error));
 
-// View is a templating manager for fastify
-fastify.register(require("@fastify/view"), {
-  engine: {
-    handlebars: require("handlebars"),
+// Konfiguracja multer do przechowywania obrazów
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/"); // Katalog, gdzie będą przechowywane obrazy
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + path.extname(file.originalname)); // Unikalna nazwa pliku
   },
 });
 
-// Load and parse SEO data
-const seo = require("./src/seo.json");
-if (seo.url === "glitch-default") {
-  seo.url = `https://${process.env.PROJECT_DOMAIN}.glitch.me`;
-}
+const upload = multer({ storage: storage });
 
-/**
- * Our home page route
- *
- * Returns src/pages/index.hbs with data built into it
- */
-fastify.get("/", function (request, reply) {
-  // params is an object we'll pass to our handlebars template
-  let params = { seo: seo };
+// Udostępnianie statycznego folderu "uploads"
+app.use("/uploads", express.static("uploads"));
 
-  // If someone clicked the option for a random color it'll be passed in the querystring
-  if (request.query.randomize) {
-    // We need to load our color data file, pick one at random, and add it to the params
-    const colors = require("./src/colors.json");
-    const allColors = Object.keys(colors);
-    let currentColor = allColors[(allColors.length * Math.random()) << 0];
-
-    // Add the color properties to the params object
-    params = {
-      color: colors[currentColor],
-      colorError: null,
-      seo: seo,
-    };
-  }
-
-  // The Handlebars code will be able to access the parameter values and build them into the page
-  return reply.view("/src/pages/index.hbs", params);
+// Definicja schematu i modelu Mongoose dla recenzji i wynalazków
+const reviewSchema = new mongoose.Schema({
+  reviewer: { type: String, required: true },
+  rating: { type: Number, required: true },
+  comment: { type: String, required: true },
+  user_image: { type: String, required: false },
 });
 
-/**
- * Our POST route to handle and react to form submissions
- *
- * Accepts body data indicating the user choice
- */
-fastify.post("/", function (request, reply) {
-  // Build the params object to pass to the template
-  let params = { seo: seo };
-
-  // If the user submitted a color through the form it'll be passed here in the request body
-  let color = request.body.color;
-
-  // If it's not empty, let's try to find the color
-  if (color) {
-    // ADD CODE FROM TODO HERE TO SAVE SUBMITTED FAVORITES
-
-    // Load our color data file
-    const colors = require("./src/colors.json");
-
-    // Take our form submission, remove whitespace, and convert to lowercase
-    color = color.toLowerCase().replace(/\s/g, "");
-
-    // Now we see if that color is a key in our colors object
-    if (colors[color]) {
-      // Found one!
-      params = {
-        color: colors[color],
-        colorError: null,
-        seo: seo,
-      };
-    } else {
-      // No luck! Return the user value as the error property
-      params = {
-        colorError: request.body.color,
-        seo: seo,
-      };
-    }
-  }
-
-  // The Handlebars template will use the parameter values to update the page with the chosen color
-  return reply.view("/src/pages/index.hbs", params);
+const inventionSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  description: { type: String, required: true },
+  uses: { type: String, required: true },
+  creator: { type: String, required: true },
+  image: { type: String, required: false }, // Ścieżka do obrazu
+  date_of_invention: { type: String, required: false },
+  patent_number: { type: String, required: false },
+  price: { type: Number, required: true },
+  weight: { type: Number, required: true },
+  dimensions: { type: String, required: true },
+  power_source: { type: String, required: true },
+  operating_time: { type: String, required: false },
+  material: { type: String, required: true },
+  status: { type: Number, required: true },
+  reviews: [reviewSchema],
+  category: { type: String, required: true },
+  target_audience: { type: String, required: true },
 });
 
-// Run the server and report out to the logs
-fastify.listen(
-  { port: process.env.PORT, host: "0.0.0.0" },
-  function (err, address) {
-    if (err) {
-      console.error(err);
-      process.exit(1);
-    }
-    console.log(`Your app is listening on ${address}`);
+const Invention = mongoose.model("Invention", inventionSchema);
+
+// Endpoint GET /inventions - Pobiera wszystkie wynalazki
+app.get("/inventions", async (req, res) => {
+  try {
+    const inventions = await Invention.find();
+    res.json(inventions);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
-);
+});
+
+// Endpoint GET /inventions/:id - Pobiera konkretny wynalazek po ID
+app.get("/inventions/:id", async (req, res) => {
+  try {
+    const invention = await Invention.findById(req.params.id);
+    if (!invention) return res.status(404).send("Invention not found");
+    res.json(invention);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Endpoint POST /inventions - Dodaje nowy wynalazek z obrazem
+app.post("/inventions", upload.single("image"), async (req, res) => {
+  const { name, description, uses, creator, patent_number, price, weight, dimensions, power_source, operating_time, material, status, category, target_audience } = req.body;
+
+  // Formatowanie bieżącej daty
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const currentDate = new Date();
+  const formattedDate = formatDate(currentDate);
+
+  const newInvention = new Invention({
+    name,
+    description,
+    uses,
+    creator,
+    image: req.file ? `/uploads/${req.file.filename}` : "https://cdn.glitch.global/0091d57e-239b-42a8-bf7a-52c6de588302/img.webp?v=1731781267108",
+    date_of_invention: formattedDate,
+    patent_number,
+    price,
+    weight,
+    dimensions,
+    power_source,
+    operating_time,
+    material,
+    status,
+    reviews: [],
+    category,
+    target_audience,
+  });
+
+  try {
+    const savedInvention = await newInvention.save();
+    res.status(201).json(savedInvention);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Endpoint POST /inventions/:id/reviews - Dodaje recenzję do wynalazku
+app.post("/inventions/:id/reviews", async (req, res) => {
+  const random = Math.round(Math.random() * (userImages.length-1));
+  const { reviewer, rating, comment, user_image } = req.body;
+  
+
+  if (!reviewer || !rating || !comment) {
+    return res.status(400).json({ message: "Reviewer, rating, and comment are required" });
+  }
+
+  try {
+    const invention = await Invention.findById(req.params.id);
+    if (!invention) return res.status(404).send("Invention not found");
+  
+    invention.reviews.push({ reviewer, rating, comment, user_image: `https://cdn.glitch.global/0091d57e-239b-42a8-bf7a-52c6de588302/${userImages[random]}`  });
+    const updatedInvention = await invention.save();
+    res.status(201).json(updatedInvention);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Endpoint PUT /inventions/:id - Aktualizuje wynalazek po ID
+app.put("/inventions/:id", async (req, res) => {
+  try {
+    const updatedInvention = await Invention.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
+    if (!updatedInvention) return res.status(404).send("Invention not found");
+    res.json(updatedInvention);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
+// Endpoint DELETE /inventions/:id - Usuwa wynalazek po ID
+app.delete("/inventions/:id", async (req, res) => {
+  try {
+    const deletedInvention = await Invention.findByIdAndDelete(req.params.id);
+    if (!deletedInvention) return res.status(404).send("Invention not found");
+    res.json(deletedInvention);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Uruchomienie serwera
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
