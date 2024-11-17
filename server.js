@@ -43,7 +43,7 @@ const mongoUri =
   "mongodb+srv://emilraczkiewicz:EreHJqdKTbr0OM3X@books-library.7ez5y.mongodb.net/books-library?retryWrites=true&w=majority";
 
 mongoose
-  .connect(mongoUri, { useNewUrlParser: true, useUnifiedTopology: true })
+  .connect(mongoUri)
   .then(() => console.log("Connected to MongoDB"))
   .catch((error) => console.error("Could not connect to MongoDB:", error));
 
