@@ -133,7 +133,7 @@ app.post("/inventions", upload.single("image"), async (req, res) => {
     description,
     uses,
     creator,
-    image: req.file ? `/uploads/${req.file.filename}` : "https://cdn.glitch.global/0091d57e-239b-42a8-bf7a-52c6de588302/img.webp?v=1731781267108",
+    image: req.file ? `https://oddity-emporium-api.glitch.me/uploads/${req.file.filename}` : "https://cdn.glitch.global/0091d57e-239b-42a8-bf7a-52c6de588302/img.webp?v=1731781267108",
     date_of_invention: formattedDate,
     patent_number,
     price,
