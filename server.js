@@ -75,7 +75,7 @@ const inventionSchema = new mongoose.Schema({
   description: { type: String, required: true },
   uses: { type: String, required: true },
   creator: { type: String, required: true },
-  image: { type: String, required: false }, // Ścieżka do obrazu
+  image: { type: String, required: true }, 
   date_of_invention: { type: String, required: false },
   patent_number: { type: String, required: false },
   price: { type: Number, required: true },
