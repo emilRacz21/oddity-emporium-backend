@@ -181,14 +181,40 @@ app.post("/inventions/:id/reviews", async (req, res) => {
 });
 
 // Endpoint PUT /inventions/:id - Aktualizuje wynalazek po ID
-app.put("/inventions/:id", async (req, res) => {
+// app.put("/inventions/:id", async (req, res) => {
+//   try {
+//     const updatedInvention = await Invention.findByIdAndUpdate(
+//       req.params.id,
+//       req.body,
+//       { new: true }
+//     );
+//     if (!updatedInvention) return res.status(404).send("Invention not found");
+//     res.json(updatedInvention);
+//   } catch (error) {
+//     res.status(400).json({ message: error.message });
+//   }
+// });
+app.put("/inventions/:id", upload.single("image"), async (req, res) => {
   try {
+    // Budujemy obiekt aktualizacji
+    const updates = { ...req.body };
+    
+    // Jeśli obraz jest przesyłany, dodaj go do aktualizacji
+    if (req.file) {
+      updates.image = `https://oddity-emporium-api.glitch.me/uploads/${req.file.filename}`;
+    }
+
+    // Aktualizacja w bazie danych
     const updatedInvention = await Invention.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updates,
       { new: true }
     );
-    if (!updatedInvention) return res.status(404).send("Invention not found");
+
+    if (!updatedInvention) {
+      return res.status(404).send("Invention not found");
+    }
+
     res.json(updatedInvention);
   } catch (error) {
     res.status(400).json({ message: error.message });
