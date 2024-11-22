@@ -88,6 +88,7 @@ const inventionSchema = new mongoose.Schema({
   reviews: [reviewSchema],
   category: { type: String, required: true },
   target_audience: { type: String, required: true },
+  admin_added: { type: Boolean, required: false },
 });
 
 const Invention = mongoose.model("Invention", inventionSchema);
@@ -146,6 +147,7 @@ app.post("/inventions", upload.single("image"), async (req, res) => {
     reviews: [],
     category,
     target_audience,
+    admin_added: true,
   });
 
   try {
