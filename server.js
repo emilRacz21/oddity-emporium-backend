@@ -181,19 +181,6 @@ app.post("/inventions/:id/reviews", async (req, res) => {
 });
 
 // Endpoint PUT /inventions/:id - Aktualizuje wynalazek po ID
-// app.put("/inventions/:id", async (req, res) => {
-//   try {
-//     const updatedInvention = await Invention.findByIdAndUpdate(
-//       req.params.id,
-//       req.body,
-//       { new: true }
-//     );
-//     if (!updatedInvention) return res.status(404).send("Invention not found");
-//     res.json(updatedInvention);
-//   } catch (error) {
-//     res.status(400).json({ message: error.message });
-//   }
-// });
 app.put("/inventions/:id", upload.single("image"), async (req, res) => {
   try {
     // Budujemy obiekt aktualizacji
