@@ -35,7 +35,7 @@ const userImages=[
 // Middleware JSON
 app.use(express.json());
 app.use(cors({
-  origin: '*', 
+  origin: "https://oddityshop.netlify.app", 
 }));
 // Konfiguracja połączenia z MongoDB
 mongoose.set("strictQuery", false);
