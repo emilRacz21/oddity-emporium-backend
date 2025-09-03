@@ -6,8 +6,7 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-
-const userImages=[
+const userImages = [
   "1.png?v=1731692455854",
   "2.png?v=1731692460223",
   "3.png?v=1731692462337",
@@ -29,14 +28,16 @@ const userImages=[
   "19.png?v=1731751870888",
   "20.png?v=1731751873846",
   "21.png?v=1731751878501",
-  "22.png?v=1731751882073"
-]
+  "22.png?v=1731751882073",
+];
 
 // Middleware JSON
 app.use(express.json());
-app.use(cors({
-  origin: '*', 
-}));
+app.use(
+  cors({
+    origin: "*",
+  })
+);
 // Konfiguracja połączenia z MongoDB
 mongoose.set("strictQuery", false);
 const mongoUri =
@@ -75,7 +76,7 @@ const inventionSchema = new mongoose.Schema({
   description: { type: String, required: true },
   uses: { type: String, required: true },
   creator: { type: String, required: true },
-  image: { type: String, required: true }, 
+  image: { type: String, required: true },
   date_of_invention: { type: String, required: false },
   patent_number: { type: String, required: false },
   price: { type: Number, required: true },
@@ -116,7 +117,22 @@ app.get("/inventions/:id", async (req, res) => {
 
 // Endpoint POST /inventions - Dodaje nowy wynalazek z obrazem
 app.post("/inventions", upload.single("image"), async (req, res) => {
-  const { name, description, uses, creator, patent_number, price, weight, dimensions, power_source, operating_time, material, status, category, target_audience } = req.body;
+  const {
+    name,
+    description,
+    uses,
+    creator,
+    patent_number,
+    price,
+    weight,
+    dimensions,
+    power_source,
+    operating_time,
+    material,
+    status,
+    category,
+    target_audience,
+  } = req.body;
 
   // Formatowanie bieżącej daty
   const formatDate = (date) => {
@@ -134,7 +150,9 @@ app.post("/inventions", upload.single("image"), async (req, res) => {
     description,
     uses,
     creator,
-    image: req.file ? `https://oddity-emporium-api.glitch.me/uploads/${req.file.filename}` : "https://cdn.glitch.global/84010ed8-5530-433d-9828-094c0e4be366/New%20Project.webp?v=1731874203440",
+    image: req.file
+      ? `https://oddity-emporium-backend.onrender.com//uploads/${req.file.filename}`
+      : "https://cdn.glitch.global/84010ed8-5530-433d-9828-094c0e4be366/New%20Project.webp?v=1731874203440",
     date_of_invention: formattedDate,
     patent_number,
     price,
@@ -160,19 +178,25 @@ app.post("/inventions", upload.single("image"), async (req, res) => {
 
 // Endpoint POST /inventions/:id/reviews - Dodaje recenzję do wynalazku
 app.post("/inventions/:id/reviews", async (req, res) => {
-  const random = Math.round(Math.random() * (userImages.length-1));
+  const random = Math.round(Math.random() * (userImages.length - 1));
   const { reviewer, rating, comment, user_image } = req.body;
-  
 
   if (!reviewer || !rating || !comment) {
-    return res.status(400).json({ message: "Reviewer, rating, and comment are required" });
+    return res
+      .status(400)
+      .json({ message: "Reviewer, rating, and comment are required" });
   }
 
   try {
     const invention = await Invention.findById(req.params.id);
     if (!invention) return res.status(404).send("Invention not found");
-  
-    invention.reviews.push({ reviewer, rating, comment, user_image: `https://cdn.glitch.global/0091d57e-239b-42a8-bf7a-52c6de588302/${userImages[random]}`  });
+
+    invention.reviews.push({
+      reviewer,
+      rating,
+      comment,
+      user_image: `https://cdn.glitch.global/0091d57e-239b-42a8-bf7a-52c6de588302/${userImages[random]}`,
+    });
     const updatedInvention = await invention.save();
     res.status(201).json(updatedInvention);
   } catch (error) {
@@ -185,10 +209,10 @@ app.put("/inventions/:id", upload.single("image"), async (req, res) => {
   try {
     // Budujemy obiekt aktualizacji
     const updates = { ...req.body };
-    
+
     // Jeśli obraz jest przesyłany, dodaj go do aktualizacji
     if (req.file) {
-      updates.image = `https://oddity-emporium-api.glitch.me/uploads/${req.file.filename}`;
+      updates.image = `https://oddity-emporium-backend.onrender.com//uploads/${req.file.filename}`;
     }
 
     // Aktualizacja w bazie danych
