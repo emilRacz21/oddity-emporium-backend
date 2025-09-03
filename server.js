@@ -151,7 +151,7 @@ app.post("/inventions", upload.single("image"), async (req, res) => {
     uses,
     creator,
     image: req.file
-      ? `https://oddity-emporium-backend.onrender.com//uploads/${req.file.filename}`
+      ? `https://oddity-emporium-backend.onrender.com/uploads/${req.file.filename}`
       : "https://cdn.glitch.global/84010ed8-5530-433d-9828-094c0e4be366/New%20Project.webp?v=1731874203440",
     date_of_invention: formattedDate,
     patent_number,
@@ -212,7 +212,7 @@ app.put("/inventions/:id", upload.single("image"), async (req, res) => {
 
     // Jeśli obraz jest przesyłany, dodaj go do aktualizacji
     if (req.file) {
-      updates.image = `https://oddity-emporium-backend.onrender.com//uploads/${req.file.filename}`;
+      updates.image = `https://oddity-emporium-backend.onrender.com/uploads/${req.file.filename}`;
     }
 
     // Aktualizacja w bazie danych
